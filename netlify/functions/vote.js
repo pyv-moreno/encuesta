@@ -29,11 +29,14 @@ function voterHash(req, context) {
 }
 
 export default async (req, context) => {
-  const store = getStore("encuesta");
+  const store = getStore({ name: "encuesta", consistency: "strong" });
   const hash = voterHash(req, context);
 
   if (req.method === "GET") {
     const prev = await store.get(`voters/${hash}`, { type: "json" });
+    if (prev && CANDIDATES.includes(prev.candidate)) {
+      await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: Date.now() });
+    }
     return json({ counts: await getCounts(store), myVote: prev ? prev.candidate : null });
   }
 
@@ -47,6 +50,9 @@ export default async (req, context) => {
     const res = await store.setJSON(`voters/${hash}`, { candidate }, { onlyIfNew: true });
     if (res && res.modified === false) {
       const prev = await store.get(`voters/${hash}`, { type: "json" });
+      if (prev && CANDIDATES.includes(prev.candidate)) {
+        await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: Date.now() });
+      }
       return json({ error: "duplicate", counts: await getCounts(store), myVote: prev ? prev.candidate : null }, 409);
     }
     await store.setJSON(`votes/${candidate}/${hash}`, { ts: Date.now() });
