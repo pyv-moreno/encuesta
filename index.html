@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta Electoral Anónima</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Transiciones suaves para las tarjetas de candidatos */
+        .option-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-card:hover {
+            transform: translateY(-2px);
+        }
+        .option-card:active {
+            transform: scale(0.99);
+        }
+        
+        /* Animación de las barras de progreso */
+        .progress-bar-fill {
+            transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Animación de aparición */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-slate-900 selection:text-white">
+
+    <!-- Contenedor Principal Centrado (Mobile-First) -->
+    <main class="w-full max-w-lg mx-auto px-4 py-8 sm:py-12 flex-grow flex flex-col justify-center">
+        
+        <!-- Encabezado / Badge de Estado -->
+        <div class="flex items-center justify-between mb-6">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Consulta abierta
+            </span>
+        </div>
+
+        <!-- Tarjeta Principal de la Encuesta -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 sm:p-8 relative overflow-hidden">
+            
+            <!-- Título / Pregunta -->
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-tight mb-2">
+                Si las elecciones fueran mañana, ¿qué candidato votaría?
+            </h1>
+            <p id="subtitle-text" class="text-sm text-slate-500 mb-6">
+                Seleccione una opción para emitir su voto de forma anónima y ver los resultados actuales.
+            </p>
+
+            <!-- VISTA 1: FORMULARIO DE VOTACIÓN -->
+            <div id="voting-view" class="space-y-3 animate-fade-in">
+                <!-- Las opciones se renderizan dinámicamente aquí para asegurar orden y consistencia -->
+                <div id="options-container" class="space-y-3" role="radiogroup" aria-label="Opciones de candidatos"></div>
+
+                <div class="pt-4">
+                    <button id="submit-vote-btn" disabled
+                        class="w-full py-3.5 px-6 rounded-2xl font-semibold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Emitir voto anónimo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISTA 2: RESULTADOS EN TIEMPO REAL -->
+            <div id="results-view" class="hidden animate-fade-in">
+                <!-- Contenedor de Barras de Resultados -->
+                <div id="results-container" class="space-y-4 mb-6"></div>
+
+                <!-- Resumen Total -->
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100 text-sm text-slate-500 mb-6">
+                    <span>Total de votos computados:</span>
+                    <span id="total-votes-count" class="font-bold text-slate-900 text-base">0</span>
+                </div>
+
+                <!-- Sección de Viralización / Compartir -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70 space-y-3">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 text-center">
+                        Compartir encuesta para sumar votos
+                    </p>
+                    
+                    <button id="copy-link-btn" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-medium text-sm transition-all flex items-center justify-center gap-2 shadow-xs">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                        <span>Compartir encuesta</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="share-wa-btn" class="py-2.5 px-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] font-semibold text-xs transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>WhatsApp</span>
+                        </button>
+                        <button id="share-x-btn" class="py-2.5 px-3 rounded-xl bg-slate-200/70 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span>Publicar en X</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Indicador de Privacidad y Controles de Demo -->
+        <footer class="mt-6 text-center space-y-3">
+            <div class="inline-flex items-center justify-center gap-1.5 text-xs text-slate-500 bg-white/80 px-3.5 py-2 rounded-full border border-slate-200/60 shadow-2xs">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span>Voto 100% anónimo • Un voto por dispositivo</span>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">¡Enlace copiado para compartir!</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Configuración de candidatos en el orden exacto solicitado.
+         * Se utilizan colores neutros y sobrios para evitar sesgos visuales.
+         */
+        const CANDIDATES = [
+            { id: 'massa', name: 'Massa', color: 'bg-slate-800' },
+            { id: 'pichetto', name: 'Pichetto', color: 'bg-slate-700' },
+            { id: 'moreno', name: 'Moreno', color: 'bg-slate-600' },
+            { id: 'ninguno', name: 'Ninguno', color: 'bg-slate-400' }
+        ];
+
+        let state = { selectedOption: null, userVote: null, counts: null, submitting: false };
+
+        async function api(method, body) {
+            const res = await fetch('/api/vote', {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            return { status: res.status, data };
+        }
+
+        /**
+         * Renderiza las tarjetas de opciones para votar
+         */
+        function renderVotingOptions() {
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            CANDIDATES.forEach((candidate) => {
+                const isSelected = state.selectedOption === candidate.id;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.setAttribute('role', 'radio');
+                button.setAttribute('aria-checked', isSelected);
+                button.className = `option-card w-full text-left p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer ${
+                    isSelected 
+                        ? 'border-slate-900 bg-slate-900/5 shadow-xs' 
+                        : 'border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                }`;
+
+                button.innerHTML = `
+                    <span class="font-semibold text-base sm:text-lg ${isSelected ? 'text-slate-900' : 'text-slate-700'}">
+                        ${candidate.name}
+                    </span>
+                    <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+                        isSelected ? 'border-slate-900 bg-slate-900' : 'border-slate-300'
+                    }">
+                        ${isSelected ? '<span class="w-2.5 h-2.5 rounded-full bg-white"></span>' : ''}
+                    </span>
+                `;
+
+                button.addEventListener('click', () => handleSelectOption(candidate.id));
+                container.appendChild(button);
+            });
+
+            updateSubmitButton();
+        }
+
+        /**
+         * Maneja la selección de una opción antes de confirmar el voto
+         */
+        function handleSelectOption(candidateId) {
+            state.selectedOption = candidateId;
+            renderVotingOptions();
+        }
+
+        /**
+         * Habilita o deshabilita el botón principal de envío
+         */
+        function updateSubmitButton() {
+            const btn = document.getElementById('submit-vote-btn');
+            if (state.selectedOption) {
+                btn.disabled = false;
+                btn.className = 'w-full py-3.5 px-6 rounded-2xl font-semibold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white shadow-sm cursor-pointer';
+                btn.innerHTML = `
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    <span>Emitir voto anónimo</span>
+                `;
+            } else {
+                btn.disabled = true;
+                btn.className = 'w-full py-3.5 px-6 rounded-2xl font-semibold text-base transition-all duration-200 flex items-center justify-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed';
+                btn.innerHTML = `
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span>Emitir voto anónimo</span>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        async function submitVote() {
+            if (!state.selectedOption || state.userVote || state.submitting) return;
+            state.submitting = true;
+            try {
+                const { status, data } = await api('POST', { candidate: state.selectedOption });
+                if (status === 200 || status === 409) {
+                    state.counts = data.counts;
+                    state.userVote = data.myVote;
+                    showResultsView();
+                    showToast(status === 200 ? '¡Su voto anónimo fue registrado con éxito!' : 'Ya había un voto registrado desde este dispositivo');
+                } else {
+                    showToast('No se pudo registrar el voto. Intente de nuevo.');
+                }
+            } catch (e) {
+                showToast('Error de conexión. Intente de nuevo.');
+            }
+            state.submitting = false;
+        }
+
+        /**
+         * Calcula y renderiza las barras de progreso de los resultados
+         */
+        function renderResults() {
+            const container = document.getElementById('results-container');
+            const totalEl = document.getElementById('total-votes-count');
+            container.innerHTML = '';
+
+            // Calcular totales según el modo activo ('viral' o 'session')
+            const counts = {};
+            let totalVotes = 0;
+
+            CANDIDATES.forEach(c => {
+                counts[c.id] = (state.counts && state.counts[c.id]) || 0;
+                totalVotes += counts[c.id];
+            });
+
+            totalEl.textContent = totalVotes.toLocaleString('es-AR');
+
+            // Renderizar cada barra
+            CANDIDATES.forEach(candidate => {
+                const count = counts[candidate.id];
+                const percentage = totalVotes > 0 ? ((count / totalVotes) * 100) : 0;
+                const formattedPct = percentage.toFixed(1).replace('.', ',');
+                const isUserChoice = state.userVote === candidate.id;
+
+                const row = document.createElement('div');
+                row.className = `p-3.5 rounded-2xl border transition-all ${
+                    isUserChoice ? 'bg-slate-50 border-slate-300' : 'bg-white border-slate-100'
+                }`;
+
+                row.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-slate-900 text-sm sm:text-base">${candidate.name}</span>
+                            ${isUserChoice ? `
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-900 text-white">
+                                    Tu voto
+                                </span>
+                            ` : ''}
+                        </div>
+                        <div class="text-right">
+                            <span class="font-bold text-slate-900 text-sm sm:text-base">${formattedPct}%</span>
+                            <span class="text-xs text-slate-400 ml-1">(${count.toLocaleString('es-AR')})</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="progress-bar-fill h-full rounded-full ${isUserChoice ? 'bg-slate-900' : 'bg-slate-400'}" 
+                             style="width: 0%" data-target-width="${percentage}%"></div>
+                    </div>
+                `;
+
+                container.appendChild(row);
+            });
+
+            // Disparar animación de barras en el siguiente frame
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    document.querySelectorAll('.progress-bar-fill').forEach(bar => {
+                        bar.style.width = bar.getAttribute('data-target-width');
+                    });
+                }, 50);
+            });
+        }
+
+        /**
+         * Cambia la interfaz al estado de resultados
+         */
+        function showResultsView() {
+            document.getElementById('voting-view').classList.add('hidden');
+            document.getElementById('results-view').classList.remove('hidden');
+            document.getElementById('subtitle-text').textContent = 'Resultados parciales. Ya se registró un voto desde este dispositivo.';
+            
+            renderResults();
+            lucide.createIcons();
+        }
+
+        /**
+         * Muestra una notificación toast temporal
+         */
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        /**
+         * Copia el enlace al portapapeles usando un método compatible con iframes
+         */
+        function copySurveyLink() {
+            const url = window.location.href;
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('¡Enlace copiado para compartir!');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        /**
+         * Inicialización de eventos y estado al cargar la página
+         */
+        async function initApp() {
+            document.getElementById('submit-vote-btn').addEventListener('click', submitVote);
+            document.getElementById('copy-link-btn').addEventListener('click', copySurveyLink);
+
+            try {
+                const { data } = await api('GET');
+                state.counts = data.counts;
+                if (data.myVote) {
+                    state.userVote = data.myVote;
+                    showResultsView();
+                } else {
+                    renderVotingOptions();
+                }
+            } catch (e) {
+                renderVotingOptions();
+            }
+
+            // Compartir en WhatsApp
+            document.getElementById('share-wa-btn').addEventListener('click', () => {
+                const text = encodeURIComponent('Si las elecciones fueran mañana, ¿qué candidato votaría? Participá de la encuesta anónima acá: ' + window.location.href);
+                window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
+            });
+
+            // Compartir en X (Twitter)
+            document.getElementById('share-x-btn').addEventListener('click', () => {
+                const text = encodeURIComponent('Si las elecciones fueran mañana, ¿qué candidato votaría? Votá de forma anónima:');
+                const url = encodeURIComponent(window.location.href);
+                window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener,noreferrer');
+            });
+
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
