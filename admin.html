@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Admin - Encuesta</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;max-width:560px;margin:0 auto;padding:24px 16px}
+h1{font-size:1.4rem} .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:16px}
+input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #cbd5e1} button{background:#0f172a;color:#fff;border:0;cursor:pointer}
+button.danger{background:#b91c1c} label{display:block;font-size:.85rem;color:#475569;margin:8px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem} td,th{padding:6px 4px;border-bottom:1px solid #f1f5f9;text-align:right} td:first-child,th:first-child{text-align:left}
+.row{display:flex;gap:8px;flex-wrap:wrap} .row>div{flex:1;min-width:130px} input{width:100%;box-sizing:border-box} #msg{color:#b91c1c;font-size:.9rem}
+</style></head><body>
+<h1>Administración de la encuesta</h1>
+<div class="card"><label>Clave de administrador</label><input id="key" type="password" autocomplete="off">
+<div class="row"><div><label>Desde (opcional)</label><input id="from" type="date"></div><div><label>Hasta (opcional)</label><input id="to" type="date"></div></div>
+<p><button id="load">Ver resultados</button> <button id="csv">Descargar CSV</button></p><p id="msg"></p></div>
+<div class="card" id="res" hidden><strong>Total: <span id="total"></span></strong>
+<table><thead><tr><th>Candidato</th><th>Votos</th></tr></thead><tbody id="tot"></tbody></table>
+<h3>Por día (hora Argentina)</h3><table id="days"></table></div>
+<div class="card"><strong>Reiniciar encuesta</strong><p style="font-size:.9rem;color:#475569">Borra TODOS los votos y permite votar de nuevo. Descargá el CSV antes. No se puede deshacer.</p>
+<button class="danger" id="reset">Borrar todos los votos</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const hdr=()=>({'x-admin-key':$('key').value});
+const qs=()=>{const p=new URLSearchParams();if($('from').value)p.set('from',$('from').value);if($('to').value)p.set('to',$('to').value);return p};
+async function load(){
+  $('msg').textContent='';
+  const r=await fetch('/api/admin?'+qs(),{headers:hdr()});const d=await r.json();
+  if(!r.ok){$('msg').textContent=d.error||'Error';$('res').hidden=true;return}
+  $('res').hidden=false;$('total').textContent=d.total;
+  $('tot').innerHTML=Object.entries(d.counts).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  const cs=Object.keys(d.counts);
+  $('days').innerHTML='<tr><th>Día</th>'+cs.map(c=>`<th>${c}</th>`).join('')+'</tr>'+
+   Object.keys(d.byDay).sort().map(day=>`<tr><td>${day}</td>`+cs.map(c=>`<td>${d.byDay[day][c]}</td>`).join('')+'</tr>').join('');
+}
+$('load').onclick=load;
+$('csv').onclick=async()=>{const p=qs();p.set('format','csv');const r=await fetch('/api/admin?'+p,{headers:hdr()});
+  if(!r.ok){$('msg').textContent=(await r.json()).error||'Error';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='votos.csv';a.click()};
+$('reset').onclick=async()=>{
+  if(prompt('Escribí REINICIAR para borrar todos los votos')!=='REINICIAR')return;
+  const r=await fetch('/api/admin',{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({action:'reset',confirm:'REINICIAR'})});
+  const d=await r.json();$('msg').textContent=r.ok?`Listo: ${d.deleted} registros borrados`:(d.error||'Error');if(r.ok)load()};
+</script></body></html>

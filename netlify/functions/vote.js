@@ -35,7 +35,7 @@ export default async (req, context) => {
   if (req.method === "GET") {
     const prev = await store.get(`voters/${hash}`, { type: "json" });
     if (prev && CANDIDATES.includes(prev.candidate)) {
-      await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: Date.now() });
+      await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: prev.ts || Date.now() }, { onlyIfNew: true });
     }
     return json({ counts: await getCounts(store), myVote: prev ? prev.candidate : null });
   }
@@ -47,15 +47,16 @@ export default async (req, context) => {
     if (!CANDIDATES.includes(candidate)) return json({ error: "Opción inválida" }, 400);
 
     // Un voto por dispositivo/conexión: se guarda solo un hash, nunca la IP.
-    const res = await store.setJSON(`voters/${hash}`, { candidate }, { onlyIfNew: true });
+    const ts = Date.now();
+    const res = await store.setJSON(`voters/${hash}`, { candidate, ts }, { onlyIfNew: true });
     if (res && res.modified === false) {
       const prev = await store.get(`voters/${hash}`, { type: "json" });
       if (prev && CANDIDATES.includes(prev.candidate)) {
-        await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: Date.now() });
+        await store.setJSON(`votes/${prev.candidate}/${hash}`, { ts: prev.ts || Date.now() }, { onlyIfNew: true });
       }
       return json({ error: "duplicate", counts: await getCounts(store), myVote: prev ? prev.candidate : null }, 409);
     }
-    await store.setJSON(`votes/${candidate}/${hash}`, { ts: Date.now() });
+    await store.setJSON(`votes/${candidate}/${hash}`, { ts });
     return json({ counts: await getCounts(store), myVote: candidate });
   }
 
